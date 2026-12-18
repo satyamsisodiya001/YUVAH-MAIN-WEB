@@ -1,6 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { createHmac, createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-const FORMS={inquiries:['name','phone','state','course','requirement','message','consent'],internships:['name','phone','email','college','course_year','track','link','motivation','message','program_id','consent'],partners:['name','phone','organisation','type','message','consent']};
+const FORMS={inquiries:['name','phone','state','course','requirement','marks_or_cgpa','budget','referral_code','message','consent'],internships:['name','phone','email','college','course_year','track','link','motivation','message','program_id','consent'],partners:['name','phone','organisation','type','message','consent']};
 const KINDS=[...Object.keys(FORMS),'notices','hostels','certificates','settings','programs'];
 const out=(b,status=200,h={})=>Response.json(b,{status,headers:{'cache-control':'no-store',...h}});
 const same=(a,b)=>timingSafeEqual(...[a,b].map(s=>createHash('sha256').update(String(s)).digest()));

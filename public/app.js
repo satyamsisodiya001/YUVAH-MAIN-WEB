@@ -7,11 +7,12 @@ async function api(path,body){
 }
 // field syntax: name, * required, ~ long text, @ date, :choices
 const STATES='Bihar,Jharkhand,Uttar Pradesh,Madhya Pradesh,Haryana,Punjab,Delhi,Uttarakhand,Himachal Pradesh,Chhattisgarh,Odisha,Other';
-const FORMS={awareness:'name*|phone*|email|college*|message~',inquiries:`name*|phone*|state*:${STATES}|course*:B.Tech,MBA,BBA,BCA,MCA,LLB,BA LLB,B.Pharm,Other|requirement*:College Admission,Student Hostel / PG,Both|message~`,
+const FORMS={awareness:'name*|phone*|email|college*|message~',inquiries:`name*|phone*|state*:${STATES}|course*:B.Tech,MBA,BBA,BCA,MCA,LLB,BA LLB,B.Pharm,Other|marks_or_cgpa*|budget|requirement*:College Admission,Student Hostel / PG,Both|referral_code|message~`,
 internships:'name*|phone*|email*|college*|course_year*|track*:BBA / MBA,B.Tech / BCA,LLB / BA LLB|link|motivation~',
 partners:'name*|phone*|organisation*|type*:Hostel owner,College,Consulting agency|message~'};
+const PH={marks_or_cgpa:'12th / previous %, or CGPA if applying for PG',budget:'Yearly budget, e.g. ₹1.5 lakh (optional)',referral_code:'Optional'};
 function fields(spec,v={}){return spec.split('|').map(s=>{
-  const [head,list]=s.split(':'), k=head.replace(/[*~@]/g,''), a=`name="${k}" ${head.includes('*')?'required':''}`;
+  const [head,list]=s.split(':'), k=head.replace(/[*~@]/g,''), a=`placeholder="${esc(PH[k]||'')}" name="${k}" ${head.includes('*')?'required':''}`;
   const c=list?`<select ${a}><option value="">Choose</option>${list.split(',').map(o=>`<option ${v[k]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`
     :head.includes('~')?`<textarea ${a}>${esc(v[k])}</textarea>`
     :`<input ${a} type="${head.includes('@')?'date':'text'}" value="${esc(v[k])}">`;
@@ -26,7 +27,7 @@ function setup(form,spec,kind,preset={},extra={}){
   form.onsubmit=async e=>{e.preventDefault();const m=form.querySelector('p');try{const r=await api('submit',{kind,data:{...Object.fromEntries(new FormData(form)),...extra}});form.reset();m.innerHTML=r.code?`Application sent. Your code is <b>${esc(r.code)}</b>. Save it (take a screenshot) to check your approval below.`:'Sent. We will contact you soon.'}catch(x){m.textContent=x.message}};
 }
 const form=$('form[data-kind]');
-if(form) setup(form,FORMS[form.dataset.kind],form.dataset.kind,{requirement:form.dataset.req});
+if(form) setup(form,form.dataset.req==='Student Hostel / PG'?FORMS.inquiries.replace('|marks_or_cgpa*','').replace('|budget',''):FORMS[form.dataset.kind],form.dataset.kind,{requirement:form.dataset.req});
 const list=$('#programs');
 if(list) api('public?kind=programs').then(p=>{
   list.innerHTML=p.map(({id,data:d})=>`<div class="glass"><b>${esc(d.type)}</b><h3>${esc(d.title)}</h3><p>${esc(d.description)}</p><p>${esc(d.duration)}</p><button data-id="${id}">${d.type==='Awareness'?'Join':'Apply'}</button></div>`).join('')||'<p>No openings right now. Please check again soon.</p>';

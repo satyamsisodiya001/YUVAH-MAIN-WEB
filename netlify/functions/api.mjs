@@ -1,7 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 import { createHmac, createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 const FORMS={inquiries:['name','phone','state','course','requirement','marks_or_cgpa','budget','referral_code','message','consent'],internships:['name','phone','email','college','course_year','track','link','motivation','message','program_id','consent'],partners:['name','phone','organisation','type','message','consent']};
-const KINDS=[...Object.keys(FORMS),'notices','hostels','certificates','settings','programs'];
+const KINDS=[...Object.keys(FORMS),'notices','hostels','certificates','settings','programs','referrals'];
 const out=(b,status=200,h={})=>Response.json(b,{status,headers:{'cache-control':'no-store',...h}});
 const same=(a,b)=>timingSafeEqual(...[a,b].map(s=>createHash('sha256').update(String(s)).digest()));
 const sign=e=>createHmac('sha256',process.env.ADMIN_SESSION_SECRET).update(String(e)).digest('hex');
@@ -42,6 +42,11 @@ export default async req=>{
       const d={};
       for(const k of FORMS[body.kind]) d[k]=String(body.data?.[k]??'').trim().slice(0,600);
       if(!d.name||!/^[6-9]\d{9}$/.test(d.phone)||!d.consent) return out({error:'Enter your name, a 10-digit mobile number and tick consent'},400);
+      if(d.referral_code){
+        d.referral_code=d.referral_code.toUpperCase().replace(/\s/g,'');
+        const [ok]=await sql`select 1 from records where kind='referrals' and upper(data->>'code')=${d.referral_code} and coalesce(data->>'active','Yes')='Yes'`;
+        if(!ok) return out({error:'This referral code is not valid. Check it, or leave it empty.'},400);
+      }
       d.status=body.kind==='internships'?'Pending':'New';
       if(body.kind==='internships'){
         const [p]=await sql`select data from records where kind='programs' and id=${Number(d.program_id)||0} and data->>'active'='Yes'`;
